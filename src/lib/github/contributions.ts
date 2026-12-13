@@ -52,7 +52,7 @@ async function queryCalendar(login: string, token: string, diagnose: boolean) {
   if (!token) throw new Error("Set PAT in the local environment");
   const response = await fetch("https://api.github.com/graphql", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `bearer ${token}`,
