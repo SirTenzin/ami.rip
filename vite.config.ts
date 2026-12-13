@@ -9,6 +9,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 
 import { localGitHubToken } from "./scripts/local-github";
 import { fetchContributions } from "./src/lib/github/contributions";
+import { musicResponse } from "./src/lib/music";
 import mdxShortcodes from "./src/lib/build/mdxShortcodes";
 import { remarkLeadingImageBreak, remarkSourceSpacing } from "./src/lib/markdown/plugins";
 
@@ -88,6 +89,17 @@ export default defineConfig(({ mode }) => {
     },
   },
   plugins: [
+    {
+      name: "music-dev",
+      configureServer(server) {
+        server.middlewares.use("/api/music", async (_req, res) => {
+          const response = await musicResponse(env.STATSFM_USER_ID);
+          res.setHeader("content-type", "application/json");
+          res.setHeader("cache-control", "no-store");
+          res.end(await response.text());
+        });
+      },
+    },
     githubHeatmapDev(env.PAT, env.GITHUB_LOGIN || "SirTenzin"),
     mdxShortcodes(),
     {

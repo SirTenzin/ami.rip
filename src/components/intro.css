@@ -1,0 +1,145 @@
+.app-shell .page-wrap {
+  padding-top: 2.1rem;
+}
+.intro {
+  letter-spacing: -0.018em;
+}
+.intro .portrait {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+.markdown .intro h1 {
+  margin: 20px 0 0;
+  font-size: 1.76em;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+}
+.intro h1 span {
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+.intro + h4 {
+  margin-top: 17px !important;
+}
+.byline {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 18px;
+}
+.role {
+  flex: none;
+  max-width: 54%;
+  font-size: 0.9em;
+  line-height: 1.46;
+}
+.role a,
+.role span {
+  white-space: nowrap;
+}
+.role a {
+  font-weight: 550;
+}
+.role svg {
+  height: 12px;
+  width: 12px;
+  margin-left: 3px;
+}
+.role a:hover,
+.music a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.intro .bio {
+  margin-top: 26px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.intro .music {
+  min-width: 0;
+  display: flex;
+  flex-flow: row nowrap;
+  max-width: 100%;
+  width: max-content;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.8em;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.music img {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.music-label {
+  flex: none;
+}
+.music-label,
+.record,
+.record a,
+.record .artist {
+  white-space: nowrap;
+}
+.record {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record a {
+  font-weight: 550;
+}
+@media (min-width: 801px) {
+  .role {
+    font-size: 0.85em;
+  }
+  .intro .music {
+    font-size: 0.76em;
+  }
+}
+@media (max-width: 800px) {
+  .app-shell .page-wrap {
+    padding-top: 1.55rem;
+  }
+  .markdown .intro h1 {
+    font-size: 1.67em;
+    margin-top: 17px;
+  }
+  .intro h1 span {
+    display: block;
+    font-size: 0.69em;
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .byline {
+    margin-top: 16px;
+    column-gap: 12px;
+  }
+  .role {
+    font-size: 0.85em;
+    max-width: 48%;
+  }
+  .intro .bio {
+    margin-top: 21px;
+  }
+  .intro + h4 {
+    margin-top: 15px !important;
+  }
+}
+@media (max-width: 440px) {
+  .byline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .role {
+    font-size: 0.88em;
+    max-width: 100%;
+  }
+}

@@ -31,15 +31,6 @@ here are the main products i've hand crafted at autumn and take pride in, but in
 
 [all writing](/blog) {{TODO: /blog not built yet}}
 
-#### latest
-
-recently:
-
-- {{TODO: curated highlight — a shipped PR, a launch, a thing you're proud of}}
-- {{TODO: another}}
-
-{{later: this becomes a live feed of merged PRs.}}
-
 #### find me
 
 [twitter](https://twitter.com/amianthus_) · [github](https://github.com/SirTenzin) · [linkedin](https://linkedin.com/in/tanvir-ahmed-tii) · [email](mailto:tanvir@useautumn.com)

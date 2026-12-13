@@ -1,7 +1,8 @@
-import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useMemo, useState } from "react";
 
-import type { ContribDay, Contributions } from "../lib/github/contributions";
+import type { Contributions } from "../lib/github/contributions";
 import { USAGE, type UsageDay, type UsageModel } from "../data/usage";
+import "./calendar.css";
 
 const SIZE = 11;
 const GAP = 3;
@@ -43,75 +44,6 @@ function mergedModels(day: UsageDay): UsageModel[] {
     .slice(0, 5);
 }
 
-// Walks the calendar from the Sunday before `start` to `end`, placing each dated
-// day at (week column, weekday row). `valueFor` decides its colour level.
-function buildGrid<T extends { date: string }>(
-  items: T[],
-  start: string,
-  end: string,
-  level: (item: T | undefined) => number,
-) {
-  const DAY = 86_400_000;
-  const startDate = new Date(`${start}T00:00:00Z`);
-  const endDate = new Date(`${end}T00:00:00Z`);
-  const gridStart = new Date(startDate);
-  gridStart.setUTCDate(startDate.getUTCDate() - startDate.getUTCDay());
-  const byDate = new Map(items.map((item) => [item.date, item]));
-
-  const cells: Array<{ col: number; row: number; lvl: number; item: T | undefined }> = [];
-  let weeks = 0;
-  for (let t = gridStart.getTime(); t <= endDate.getTime(); t += DAY) {
-    const date = new Date(t);
-    const col = Math.floor((t - gridStart.getTime()) / (7 * DAY));
-    const item = t >= startDate.getTime() ? byDate.get(date.toISOString().slice(0, 10)) : undefined;
-    cells.push({ col, row: date.getUTCDay(), lvl: item ? level(item) : 0, item });
-    weeks = Math.max(weeks, col + 1);
-  }
-  return { cells, width: weeks * STEP - GAP, height: 7 * STEP - GAP };
-}
-
-function Grid<T extends { date: string }>({
-  cells,
-  width,
-  height,
-  levels,
-  ariaLabel,
-  onHover,
-  onLeave,
-}: {
-  cells: Array<{ col: number; row: number; lvl: number; item: T | undefined }>;
-  width: number;
-  height: number;
-  levels: string[];
-  ariaLabel: string;
-  onHover: (event: MouseEvent, item: T) => void;
-  onLeave: () => void;
-}) {
-  if (width <= 0) return null;
-  return (
-    <svg
-      aria-label={ariaLabel}
-      className="heatmap__grid"
-      onMouseLeave={onLeave}
-      role="img"
-      viewBox={`0 0 ${width} ${height}`}
-    >
-      {cells.map((cell) => (
-        <rect
-          fill={levels[cell.lvl] ?? levels[0]}
-          height={SIZE}
-          key={`${cell.col}-${cell.row}`}
-          onMouseMove={cell.item ? (event) => onHover(event, cell.item as T) : undefined}
-          rx={2}
-          width={SIZE}
-          x={cell.col * STEP}
-          y={cell.row * STEP}
-        />
-      ))}
-    </svg>
-  );
-}
-
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="accolade-stat">
@@ -121,132 +53,237 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-type TokenHover = { day: UsageDay; x: number; y: number };
-type GhHover = { day: ContribDay; x: number; y: number };
-
-function TokenHeatmap() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<TokenHover | null>(null);
-
-  const grid = useMemo(() => {
-    const nonzero = USAGE.daily.map((d) => d.total).filter((v) => v > 0).sort((a, b) => a - b);
-    const q = (p: number) => nonzero[Math.floor(p * (nonzero.length - 1))] ?? 0;
-    const [t1, t2, t3] = [q(0.25), q(0.5), q(0.75)];
-    const level = (d?: UsageDay) =>
-      !d || d.total <= 0 ? 0 : d.total <= t1 ? 1 : d.total <= t2 ? 2 : d.total <= t3 ? 3 : 4;
-    return buildGrid(USAGE.daily, USAGE.start, USAGE.end, level);
-  }, []);
-
-  const track = (event: MouseEvent, day: UsageDay) => {
-    const rect = ref.current?.getBoundingClientRect();
-    if (rect) setHover({ day, x: event.clientX - rect.left, y: event.clientY - rect.top });
-  };
-
-  return (
-    <div className="heatmap" ref={ref}>
-      <Grid
-        ariaLabel="ai token usage over the last year"
-        cells={grid.cells}
-        height={grid.height}
-        levels={TOKEN_LEVELS}
-        onHover={track}
-        onLeave={() => setHover(null)}
-        width={grid.width}
-      />
-      {hover ? (
-        <div className="heatmap__tip" style={{ left: hover.x, top: hover.y }}>
-          <div className="heatmap__tip-head">
-            <span className="heatmap__tip-date">{formatDate(hover.day.date)}</span>
-            <span className="heatmap__tip-total">{formatTokens(hover.day.total)}</span>
-          </div>
-          {hover.day.total > 0 ? (
-            mergedModels(hover.day).map((model) => (
-              <div className="heatmap__tip-row" key={model.name}>
-                <span
-                  className="heatmap__tip-bar"
-                  style={{ width: `${Math.max(5, (model.total / hover.day.total) * 100)}%` }}
-                />
-                <span className="heatmap__tip-name">{model.name}</span>
-                <span className="heatmap__tip-val">{formatTokens(model.total)}</span>
-              </div>
-            ))
-          ) : (
-            <div className="heatmap__tip-empty">no usage</div>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
+const dayMs = 86_400_000;
+const utcDay = () => Math.floor(Date.now() / dayMs) * dayMs;
+const tokens = new Map(USAGE.daily.map((d) => [d.date, d]));
+const sorted = USAGE.daily
+  .map((d) => d.total)
+  .filter(Boolean)
+  .sort((a, b) => a - b);
+const thresholds = [0.25, 0.5, 0.75].map((q) => sorted[Math.floor(q * (sorted.length - 1))]);
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+function calendar(end: number, gh?: Contributions | null) {
+  const weeks = 52;
+  const start = end - (weeks * 7 - 1) * dayMs;
+  const daily = new Map(gh?.days.map((d) => [d.date, d]));
+  const cells = [];
+  for (let ms = start, index = 0; ms <= end; ms += dayMs, index++) {
+    const date = iso(ms);
+    const token = tokens.get(date);
+    const contribution = daily.get(date);
+    const level = token?.total ? 1 + thresholds.filter((n) => token.total > n).length : 0;
+    cells.push({ date, col: Math.floor(index / 7), row: index % 7, token, contribution, level });
+  }
+  return { cells, width: weeks * STEP - GAP, height: 7 * STEP - GAP };
 }
+type Field = "tokens" | "github";
+type Chart = ReturnType<typeof calendar>;
 
-function GithubHeatmap({ days }: { days: ContribDay[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<GhHover | null>(null);
-
-  const grid = useMemo(() => {
-    if (days.length === 0) return { cells: [], width: 0, height: 0 };
-    return buildGrid(days, days[0].date, days[days.length - 1].date, (d?: ContribDay) => d?.level ?? 0);
-  }, [days]);
-
-  const track = (event: MouseEvent, day: ContribDay) => {
-    const rect = ref.current?.getBoundingClientRect();
-    if (rect) setHover({ day, x: event.clientX - rect.left, y: event.clientY - rect.top });
-  };
-
+function Calendar({ field, grid, loading = false }: { field: Field; grid: Chart; loading?: boolean }) {
+  const [index, setIndex] = useState<number | null>(null);
+  const cell = index === null ? null : grid.cells[index];
+  const height = grid.height;
+  const label = field === "tokens" ? "AI token usage" : "GitHub contributions";
+  const active = cell && !loading;
+  const px = cell ? ((cell.col * STEP + SIZE / 2) / grid.width) * 100 : 0;
+  const py = cell ? ((cell.row * STEP) / height) * 100 : 0;
+  function point(event: PointerEvent<SVGSVGElement>) {
+    const b = event.currentTarget.getBoundingClientRect();
+    const col = Math.floor(((event.clientX - b.left) * grid.width) / b.width / STEP);
+    const row = Math.floor(((event.clientY - b.top) * height) / b.height / STEP);
+    const idx = col * 7 + row;
+    return !loading && idx >= 0 && idx < grid.cells.length ? idx : null;
+  }
   return (
-    <div className="heatmap heatmap--github" ref={ref}>
-      <Grid
-        ariaLabel="github contributions over the last year"
-        cells={grid.cells}
-        height={grid.height}
-        levels={GH_LEVELS}
-        onHover={track}
-        onLeave={() => setHover(null)}
-        width={grid.width}
-      />
-      {hover ? (
-        <div className="heatmap__tip" style={{ left: hover.x, top: hover.y }}>
-          <div className="heatmap__tip-head">
-            <span className="heatmap__tip-date">{formatDate(hover.day.date)}</span>
-            <span className="heatmap__tip-total">{hover.day.count}</span>
+    <div className={`cal-panel cal-${field}`}>
+      <div className="cal-plot" onBlur={() => setIndex(null)}>
+        <svg
+          preserveAspectRatio="xMidYMid meet"
+          className="heatmap__grid"
+          role="img"
+          aria-label={
+            loading
+              ? "Loading GitHub contributions"
+              : `${label}: ${formatDate(grid.cells[0].date)} to ${formatDate(grid.cells.at(-1)!.date)}`
+          }
+          aria-busy={loading}
+          tabIndex={loading ? -1 : 0}
+          viewBox={`0 0 ${grid.width} ${height}`}
+          onDragStart={(event) => event.preventDefault()}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setIndex(null);
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerType !== "mouse") return;
+            setIndex(point(e));
+          }}
+          onPointerDown={(e) => {
+            const idx = point(e);
+            e.currentTarget.focus({ preventScroll: true });
+            setIndex(idx === index && e.pointerType !== "mouse" ? null : idx);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setIndex(null);
+              return;
+            }
+            const delta: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+            if (!(e.key in delta) && e.key !== "Home" && e.key !== "End") return;
+            e.preventDefault();
+            setIndex(
+              e.key === "Home"
+                ? 0
+                : e.key === "End" || index === null
+                  ? grid.cells.length - 1
+                  : Math.max(0, Math.min(grid.cells.length - 1, index + delta[e.key])),
+            );
+          }}
+        >
+          {grid.cells.map((c, i) => {
+            const x = c.col * STEP,
+              y = c.row * STEP;
+            return (
+              <g key={c.date} data-date={c.date}>
+                <rect
+                  x={x}
+                  y={y}
+                  width={SIZE}
+                  height={SIZE}
+                  rx={2}
+                  className={loading ? "cal-loading" : undefined}
+                  style={loading ? { animationDelay: `${c.col * 18 - 1000}ms` } : undefined}
+                  fill={field === "tokens" ? TOKEN_LEVELS[c.level] : GH_LEVELS[c.contribution?.level ?? 0]}
+                />
+                {active && i === index && (
+                  <rect
+                    className="current"
+                    x={x - 1}
+                    y={y - 1}
+                    width={SIZE + 2}
+                    height={SIZE + 2}
+                    rx="2"
+                    fill="none"
+                    stroke="#eee"
+                    strokeWidth="1.45"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {active && (
+          <div
+            role="status"
+            className="cal-tip"
+            style={{ left: `clamp(110px, ${px}%, 100% - 110px)`, top: `${py}%` }}
+          >
+            <div className="cal-date">{formatDate(cell.date)}</div>
+            {field !== "github" && (
+              <div className="cal-value key-token">
+                tokens <b>{cell.token?.total.toLocaleString("en-US") ?? "not recorded"}</b>
+              </div>
+            )}
+            {field !== "tokens" && (
+              <div className="cal-value key-github">
+                contributions{" "}
+                <b>
+                  {cell.contribution?.count.toLocaleString("en-US") ?? (loading ? "loading" : "unavailable")}
+                </b>
+              </div>
+            )}
+            {field !== "github" &&
+              cell.token &&
+              mergedModels(cell.token).map((model) => (
+                <div className="cal-model" key={model.name}>
+                  <span
+                    style={{
+                      background: `linear-gradient(to right,#413769 ${(100 * model.total) / cell.token!.total}%, transparent 0)`,
+                    }}
+                  >
+                    {model.name}
+                  </span>
+                  <span>{formatTokens(model.total)}</span>
+                </div>
+              ))}
           </div>
-          <div className="heatmap__tip-empty">
-            {hover.day.count === 1 ? "1 contribution" : `${hover.day.count} contributions`}
-          </div>
-        </div>
-      ) : null}
+        )}
+      </div>
     </div>
   );
 }
 
 export default function Accolades() {
-  const [gh, setGh] = useState<Contributions | null>(null);
+  const [gh, setGh] = useState<Contributions | null>();
+  const [attempt, setAttempt] = useState(0);
+  const [end, setEnd] = useState(utcDay);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/github-heatmap")
+    const timer = window.setTimeout(() => setEnd(utcDay()), Math.max(1, end + dayMs - Date.now() + 100));
+    return () => window.clearTimeout(timer);
+  }, [end]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let mounted = true;
+    const timer = window.setTimeout(() => controller.abort(), 12_000);
+    fetch("/api/github-heatmap", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((json: Contributions | null) => {
-        if (!cancelled && json) setGh(json);
+        if (!mounted) return;
+        setGh(
+          json &&
+            Number.isSafeInteger(json.total) &&
+            Array.isArray(json.days) &&
+            json.days.length &&
+            json.days.every(
+              (d) =>
+                d &&
+                /^\d{4}-\d\d-\d\d$/.test(d.date) &&
+                Number.isSafeInteger(d.count) &&
+                Number.isInteger(d.level) &&
+                d.level >= 0 &&
+                d.level <= 4,
+            )
+            ? json
+            : null,
+        );
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (mounted) setGh(null);
+      })
+      .finally(() => window.clearTimeout(timer));
     return () => {
-      cancelled = true;
+      mounted = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, []);
+  }, [attempt, end]);
 
+  const grid = useMemo(() => calendar(end, gh), [end, gh]);
+  const retry = () => {
+    setGh(undefined);
+    setAttempt((value) => value + 1);
+  };
   return (
-    <div className="accolades">
+    <section className="accolades" id="accolades">
+      <h4>accolades</h4>
       <div className="accolade-stats">
+        <Stat label="contributions" value={gh ? gh.total.toLocaleString("en-US") : "—"} />
         <Stat label="tokens" value={formatTokens(USAGE.totalTokens)} />
         <Stat label="active days" value={`${USAGE.activeDays}`} />
         <Stat label="longest streak" value={`${USAGE.longestStreak}d`} />
         <Stat label="top model" value={prettyModel(USAGE.mostUsedModel.name)} />
-        <Stat label="contributions" value={gh ? gh.total.toLocaleString("en-US") : "—"} />
       </div>
-
-      <TokenHeatmap />
-      <GithubHeatmap days={gh?.days ?? []} />
-    </div>
+      <div className="cal-layout">
+        <Calendar grid={grid} field="tokens" />
+        {gh === null ? (
+          <div className="cal-failure" role="status">
+            github unavailable <button onClick={retry}>retry</button>
+          </div>
+        ) : (
+          <Calendar grid={grid} field="github" loading={gh === undefined} />
+        )}
+      </div>
+    </section>
   );
 }

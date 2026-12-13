@@ -11,7 +11,9 @@ import {
 import { Link } from "react-router-dom";
 import Accolades from "../../components/Accolades";
 import Card from "../../components/Card";
-import PRCards from "../../components/PRCards";
+import Intro from "../../components/Intro";
+import LinkIcon from "../../components/LinkIcon";
+import FindMe from "../../components/FindMe";
 import { isExternalHref } from "../content/paths";
 import { Gallery } from "./Gallery";
 import { isVideoSource } from "./media";
@@ -33,27 +35,6 @@ function blockStyle(
 function withBlockGap<T extends keyof HTMLElementTagNameMap>(tag: T) {
 	return ({ style, ...props }: HTMLAttributes<HTMLElement> & LineGapProps) =>
 		createElement(tag, { ...props, style: blockStyle(props, style) });
-}
-
-function LinkIcon() {
-	return (
-		<svg
-			aria-hidden="true"
-			className="markdown-link__icon"
-			fill="none"
-			height="12"
-			stroke="currentColor"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			strokeWidth="2"
-			viewBox="0 0 24 24"
-			width="12"
-			xmlns="http://www.w3.org/2000/svg"
-		>
-			<path d="M7 7h10v10" />
-			<path d="M7 17 17 7" />
-		</svg>
-	);
 }
 
 function MarkdownLink({
@@ -196,5 +177,6 @@ export const mdxComponents: MDXComponents = {
 	Gallery,
 	Card,
 	Accolades,
-	PRCards: PRCards,
+	Intro,
+	FindMe,
 };

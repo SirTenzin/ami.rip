@@ -1,0 +1,211 @@
+.markdown .accolades {
+  margin: 1rem 0 1.05rem;
+}
+.cal-value,
+.social,
+.social a {
+  display: flex;
+  align-items: center;
+}
+.markdown .accolades h4 {
+  margin: 0 0 10px;
+}
+.accolades button {
+  border: 0;
+  color: #aaa;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.accolades button:hover:not(:disabled) {
+  color: white;
+  background: #2d2d2b;
+}
+.accolades :focus-visible,
+.social a:focus-visible {
+  outline: 1px solid #dadad8;
+  outline-offset: 2px;
+}
+.accolade-stats {
+  margin-bottom: 12px;
+  gap: 14px;
+  justify-content: space-between;
+}
+.accolade-stat__value {
+  font-size: 1.36em;
+}
+.accolade-stat__label {
+  margin-top: 3px;
+}
+.cal-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.cal-panel {
+  min-width: 0;
+}
+.cal-value {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.key-token::before,
+.key-github::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 2px;
+  background: #9b88ff;
+}
+.key-github::before {
+  background: #36c967;
+}
+.heatmap__grid,
+.cal-failure {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 725/95;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.heatmap__grid rect {
+  transition: fill 120ms ease;
+}
+.cal-plot {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.cal-plot .heatmap__grid {
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.accolades .heatmap__grid:focus {
+  outline: none;
+}
+.heatmap__grid:focus-visible:not(:has(.current)) g:last-child rect {
+  stroke: #eee;
+  stroke-width: 1.65;
+}
+.heatmap__grid:not([aria-busy="true"]) {
+  cursor: crosshair;
+}
+.cal-loading {
+  fill: #383836;
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cal-loading {
+    animation: loading-squares 1.8s ease-in-out infinite;
+  }
+}
+@keyframes loading-squares {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.cal-failure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #222220;
+  color: var(--muted);
+  font-size: 14px;
+  gap: 8px;
+}
+.cal-failure button {
+  padding: 6px;
+  text-decoration: underline;
+}
+.cal-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, calc(-100% - 9px));
+  width: 220px;
+  padding: 10px 12px;
+  pointer-events: none;
+  background: #212120;
+  color: #eee;
+  font-size: 14px;
+  border: 1px solid #42423f;
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0006;
+  font-variant-numeric: tabular-nums;
+}
+.cal-date {
+  color: #aaa;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.cal-value b {
+  margin-left: auto;
+  font-weight: 550;
+}
+.cal-model {
+  font-size: 12px;
+  display: flex;
+  margin-top: 4px;
+  gap: 6px;
+  align-items: center;
+}
+.cal-model span:first-child {
+  flex: 1;
+  border-radius: 4px;
+  padding: 2px 5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.social {
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 12px 25px;
+}
+.markdown .social a {
+  gap: 7px;
+  color: #dbdbd8;
+  font-size: 0.9em;
+}
+.social a svg:first-child {
+  width: 1.04em;
+  height: 1.04em;
+  color: #b1b1ad;
+}
+.social a .markdown-link__icon {
+  margin-left: -5px;
+}
+.social a:hover,
+.social a:hover svg {
+  color: white;
+}
+@media (max-width: 650px) {
+  .accolade-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px 7px;
+  }
+  .accolade-stat__value {
+    font-size: clamp(18px, 5.7vw, 24px);
+  }
+  .accolade-stat__label {
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+  .social {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .social a {
+    min-height: 30px;
+  }
+}
