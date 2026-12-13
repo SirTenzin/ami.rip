@@ -1,6 +1,9 @@
 .app-shell .page-wrap {
   padding-top: 2.1rem;
 }
+.app-shell .page-wrap:has(.intro) {
+  padding-block: 0;
+}
 .intro {
   letter-spacing: -0.018em;
 }
@@ -107,6 +110,9 @@
 @media (max-width: 800px) {
   .app-shell .page-wrap {
     padding-top: 1.55rem;
+  }
+  .app-shell .page-wrap:has(.intro) {
+    padding-block: 1.55rem;
   }
   .markdown .intro h1 {
     font-size: 1.67em;
