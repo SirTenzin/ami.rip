@@ -7,6 +7,7 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import type { PluggableList } from "unified";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
+import { localGitHubToken } from "./scripts/local-github";
 import { fetchContributions } from "./src/lib/github/contributions";
 import mdxShortcodes from "./src/lib/build/mdxShortcodes";
 import { remarkLeadingImageBreak, remarkSourceSpacing } from "./src/lib/markdown/plugins";
@@ -24,14 +25,21 @@ function githubHeatmapDev(token: string, login: string): Plugin {
         try {
           const today = new Date().toISOString().slice(0, 10);
           if (!cache || cache.date !== today) {
-            const data = await fetchContributions(login, token);
+            const auth = localGitHubToken(token);
+            if (!auth) {
+              res.statusCode = 503;
+              res.setHeader("content-type", "application/json");
+              res.end(JSON.stringify({ error: "Sign in with gh auth login or set PAT" }));
+              return;
+            }
+            const data = await fetchContributions(login, auth);
             cache = { date: today, body: JSON.stringify(data) };
           }
           res.setHeader("content-type", "application/json; charset=utf-8");
           res.end(cache.body);
-        } catch (error) {
+        } catch {
           res.statusCode = 502;
-          res.end(JSON.stringify({ error: String(error) }));
+          res.end(JSON.stringify({ error: "GitHub calendar unavailable" }));
         }
       });
     },

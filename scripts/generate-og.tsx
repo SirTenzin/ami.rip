@@ -7,6 +7,7 @@ import { render } from "takumi-js";
 
 import { fetchContributions } from "../src/lib/github/contributions";
 import { USAGE } from "../src/data/usage";
+import { localGitHubToken } from "./local-github";
 
 const W = 1200;
 const H = 630;
@@ -27,7 +28,7 @@ function compact(n: number): string {
 }
 
 async function liveContributions(): Promise<number | null> {
-  const token = process.env.PAT;
+  const token = process.argv.includes("--build") ? process.env.PAT : localGitHubToken();
   if (!token) return null;
   try {
     const data = await fetchContributions(process.env.GITHUB_LOGIN || "SirTenzin", token);

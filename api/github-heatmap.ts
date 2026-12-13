@@ -40,8 +40,8 @@ export default async function handler(request: Request): Promise<Response> {
         etag,
       },
     });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: String(error) }), {
+  } catch {
+    return new Response(JSON.stringify({ error: "GitHub calendar unavailable" }), {
       status: 502,
       headers: { "content-type": "application/json" },
     });
